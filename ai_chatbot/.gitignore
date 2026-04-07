@@ -1,0 +1,24 @@
+# Environment (secret keys)
+ai_chatbot/.env
+
+# Python cache folders
+__pycache__/
+*.pyc
+
+# Django cache inside project
+ai_chatbot/ai_chatbot/__pycache__/
+ai_chatbot/chat/__pycache__/
+ai_chatbot/chat/migrations/__pycache__/
+
+# Optional: ignore local database
+db.sqlite3
+
+# Keep migrations but ignore cache
+!ai_chatbot/chat/migrations/*.py
+
+# OS / IDE
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+.env

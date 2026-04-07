@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Sign up | AI ChatBot{% endblock %}
+
+{% block content %}
+  <h1>Sign up</h1>
+
+  <form method="post" class="form">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="button">Create account</button>
+  </form>
+{% endblock %}
+

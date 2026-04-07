@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+
+{% block title %}Chat | AI ChatBot{% endblock %}
+
+{% block content %}
+  <div class="h-full min-h-0 bg-slate-100 rounded-xl overflow-hidden border border-slate-200">
+    <div class="h-full min-h-0 grid grid-cols-1 md:grid-cols-[280px_1fr]">
+      <aside class="bg-slate-900 text-white p-4 flex flex-col min-h-0">
+        <a href="{% url 'new_chat' %}" class="w-full text-center bg-indigo-500 hover:bg-indigo-600 transition rounded-lg py-2 font-medium">
+          + New Chat
+        </a>
+
+        <h2 class="mt-5 mb-2 text-sm uppercase tracking-wide text-slate-300">Your Chats</h2>
+        <div class="overflow-y-auto space-y-2 pr-1 min-h-0">
+          {% for session in sessions %}
+            <a
+              href="{% url 'chat_session' session.id %}"
+              class="block rounded-lg px-3 py-2 text-sm transition {% if current_session.id == session.id %}bg-slate-700{% else %}bg-slate-800 hover:bg-slate-700{% endif %}"
+            >
+              <div class="font-medium truncate">{{ session.title }}</div>
+              <div class="text-xs text-slate-300">{{ session.created_at|date:"M d, Y H:i" }}</div>
+            </a>
+          {% empty %}
+            <p class="text-sm text-slate-300">No chats yet. Start a new one.</p>
+          {% endfor %}
+        </div>
+      </aside>
+
+      <section class="bg-white flex flex-col h-full min-h-0">
+        <div class="px-6 py-4 border-b border-slate-200">
+          <h1 id="session-title" class="text-lg font-semibold text-slate-800">{{ current_session.title }}</h1>
+        </div>
+
+        <div id="message-scroll" class="flex-1 min-h-0 overflow-y-auto px-4 md:px-8 py-6 space-y-5">
+          {% for message in messages %}
+            <div class="flex justify-end">
+              <div class="max-w-[80%] bg-indigo-600 text-white rounded-2xl rounded-br-sm px-4 py-3 shadow">
+                <p class="whitespace-pre-wrap">{{ message.user_message }}</p>
+              </div>
+            </div>
+            <div class="flex justify-start">
+              <div class="max-w-[80%] bg-slate-100 text-slate-800 rounded-2xl rounded-bl-sm px-4 py-3 border border-slate-200">
+                <p class="whitespace-pre-wrap">{{ message.bot_response }}</p>
+              </div>
+            </div>
+          {% empty %}
+            <div class="text-center text-slate-500 mt-16">
+              <p class="text-lg font-medium">Start the conversation</p>
+              <p class="text-sm">Type a message below to continue this chat.</p>
+            </div>
+          {% endfor %}
+        </div>
+
+        <div class="border-t border-slate-200 p-4 md:p-6 bg-white">
+          <form id="chat-form" method="post" class="flex flex-col gap-3">
+            {% csrf_token %}
+            <div class="flex items-center gap-3">
+              <label for="mode-select" class="text-sm text-slate-600">Mode</label>
+              <select
+                id="mode-select"
+                name="mode"
+                class="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="gemini" {% if selected_mode == "gemini" %}selected{% endif %}>Gemini</option>
+                <option value="groq" {% if selected_mode == "groq" %}selected{% endif %}>Groq (LLaMA)</option>
+                <option value="deepseek" {% if selected_mode == "deepseek" %}selected{% endif %}>DeepSeek</option>
+                <option value="smart" {% if selected_mode == "smart" %}selected{% endif %}>Smart Mode</option>
+                <option value="consensus" {% if selected_mode == "consensus" %}selected{% endif %}>Consensus Mode</option>
+              </select>
+            </div>
+            <div class="flex gap-3 items-end">
+              <textarea
+                id="message-input"
+                name="message"
+                rows="2"
+                placeholder="Send a message..."
+                class="w-full resize-none rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                required
+              ></textarea>
+              <button
+                id="send-button"
+                type="submit"
+                class="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl px-5 py-3 font-medium transition"
+              >
+                Send
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const scrollBox = document.getElementById("message-scroll");
+    if (scrollBox) {
+      scrollBox.scrollTop = scrollBox.scrollHeight;
+    }
+
+    const form = document.getElementById("chat-form");
+    const input = document.getElementById("message-input");
+    const sendButton = document.getElementById("send-button");
+    const sessionTitle = document.getElementById("session-title");
+    const modeSelect = document.getElementById("mode-select");
+
+    function getCookie(name) {
+      const value = `; ${document.cookie}`;
+      const parts = value.split(`; ${name}=`);
+      if (parts.length === 2) return parts.pop().split(";").shift();
+      return "";
+    }
+
+    function appendMessage(text, role) {
+      const wrap = document.createElement("div");
+      wrap.className = role === "user" ? "flex justify-end" : "flex justify-start";
+
+      const bubble = document.createElement("div");
+      if (role === "user") {
+        bubble.className =
+          "max-w-[80%] bg-indigo-600 text-white rounded-2xl rounded-br-sm px-4 py-3 shadow";
+      } else {
+        bubble.className =
+          "max-w-[80%] bg-slate-100 text-slate-800 rounded-2xl rounded-bl-sm px-4 py-3 border border-slate-200";
+      }
+
+      const p = document.createElement("p");
+      p.className = "whitespace-pre-wrap";
+      p.textContent = text;
+      bubble.appendChild(p);
+      wrap.appendChild(bubble);
+      scrollBox.appendChild(wrap);
+      scrollBox.scrollTop = scrollBox.scrollHeight;
+    }
+
+    if (form) {
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const message = input.value.trim();
+        if (!message) return;
+
+        appendMessage(message, "user");
+        input.value = "";
+        sendButton.disabled = true;
+        sendButton.textContent = "Thinking...";
+
+        try {
+          const response = await fetch(window.location.href, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-CSRFToken": getCookie("csrftoken"),
+              "X-Requested-With": "XMLHttpRequest",
+            },
+            body: JSON.stringify({
+              message,
+              mode: modeSelect ? modeSelect.value : "smart",
+            }),
+          });
+
+          const data = await response.json();
+          if (response.ok && data.ok) {
+            appendMessage(data.bot_response, "assistant");
+            if (sessionTitle && data.session_title) {
+              sessionTitle.textContent = data.session_title;
+            }
+          } else {
+            appendMessage(data.error || "Request failed.", "assistant");
+          }
+        } catch (e) {
+          appendMessage("Network error while contacting server.", "assistant");
+        } finally {
+          sendButton.disabled = false;
+          sendButton.textContent = "Send";
+          input.focus();
+        }
+      });
+    }
+  </script>
+{% endblock %}
+

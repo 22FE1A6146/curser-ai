@@ -1,0 +1,69 @@
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f7f7f7;
+}
+
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 18px;
+  background: #111;
+  color: #fff;
+}
+
+.brand {
+  color: #fff;
+  text-decoration: none;
+  font-weight: bold;
+}
+
+.nav-link {
+  color: #fff;
+  text-decoration: none;
+  margin-left: 14px;
+}
+
+.logout-form {
+  display: inline;
+}
+
+.button-link {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  color: #fff;
+  cursor: pointer;
+  padding: 0;
+  margin-left: 14px;
+  font: inherit;
+}
+
+.container {
+  padding: 18px;
+}
+
+.form {
+  background: #fff;
+  padding: 16px;
+  border-radius: 6px;
+  max-width: 520px;
+}
+
+.button {
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  background: #2563eb;
+  color: #fff;
+}
+
+.chat-box {
+  background: #fff;
+  padding: 16px;
+  border-radius: 6px;
+  margin-top: 12px;
+}
+
